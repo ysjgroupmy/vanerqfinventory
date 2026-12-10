@@ -157,6 +157,12 @@ WhatsApp message as a screenshot.
 - **Where:** **Read a photo** on the Cooked page, or **From a photo** under
   *Log completed cooks* on the Cook page. On a phone it opens the camera or the
   photo library.
+- **Or just paste it:** copy the photo or screenshot (from WhatsApp Web, an
+  email, the Snipping Tool…) and press **Ctrl+V** (**⌘V** on a Mac) anywhere
+  on the Cook or Cooked page.
+  - Text pastes as usual, and pasting on other pages or into another dialog
+    is left alone.
+  - A photo pasted over the check screen replaces the one in it.
 - **How it's read:** Claude reads the picture and matches each line to this
   kitchen's products. It copes with handwriting, a sideways photo, and mixed
   English and Chinese. A line holding only a pack size and a number ("2kg. 1")
