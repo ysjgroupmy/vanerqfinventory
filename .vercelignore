@@ -1,7 +1,14 @@
 # Vercel serves every tracked file as a public static asset, not just
-# index.html. This app is a single file, so only ship that one — everything
+# index.html. This app is a single file, so only ship that one —everything
 # else here (schema, historical fix scripts, stock-correction data, dev
 # server) stays out of the public deployment even though it's fine to keep
 # in the git repo for reference.
+# The one exception is the photo-reading function in api/ (runs on Vercel's
+# servers, not served as a file) and what it needs to install and run.
 *
 !index.html
+!api
+!api/read-cooks.mjs
+!package.json
+!package-lock.json
+!vercel.json
