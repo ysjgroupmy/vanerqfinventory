@@ -368,6 +368,33 @@ textarea{width:100%;resize:vertical;font-family:var(--f-mono);font-size:12px;lin
 .ck-day:hover:not(.on){border-color:var(--accent)}
 .ck-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 tr.ck-row{cursor:pointer}
+.ck-sort{margin-left:auto}
+.cp-top{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
+.cp-img{width:120px;max-height:160px;object-fit:contain;border:1px solid var(--rule-2);background:var(--panel-2);cursor:zoom-in;flex:none}
+.cp-img.big{width:100%;max-height:none;cursor:zoom-out}
+.cp-top:has(.cp-img.big){flex-direction:column}
+.cp-meta{flex:1;min-width:0}
+.cp-warn{background:var(--crit-bg);border:1px solid var(--crit-rule);color:var(--crit);font-size:12.5px;padding:8px 10px;margin-top:10px}
+.cp-lines td{vertical-align:middle}
+.cp-lines select{max-width:100%;min-width:180px}
+.cp-text{font-weight:600}
+.cp-lines tr.cp-unsure td{background:var(--warn-bg)}
+.cp-lines tr.cp-none td{background:var(--crit-bg)}
+.cp-lines tr.cp-unsure .sub{color:var(--warn)}.cp-lines tr.cp-none .sub{color:var(--crit)}
+@media(max-width:640px){
+  .cp-lines thead{display:none}
+  .cp-lines tr{display:grid;grid-template-columns:30px minmax(0,1fr) 84px;gap:6px 8px;padding:9px 6px;border-bottom:1px solid var(--rule)}
+  .cp-lines td{display:block;padding:0;border:none}
+  .cp-lines td:nth-child(1){grid-row:1/3;align-self:center}
+  .cp-lines td:nth-child(2){grid-column:2/4}
+  .cp-lines td:nth-child(3){grid-column:2/3}
+  .cp-lines td:nth-child(4){grid-column:3/4}
+  .cp-lines td:nth-child(4) input{width:100%!important}
+  .cp-lines select{min-width:0;width:100%}
+  .cp-lines tr.cp-unsure{background:var(--warn-bg)}.cp-lines tr.cp-none{background:var(--crit-bg)}
+  .cp-lines tr.cp-unsure td,.cp-lines tr.cp-none td{background:none}
+  .cp-img{width:84px;max-height:120px}
+}
 tr.ck-row:hover td{background:var(--panel-3)}
 .tip-in{color:#5FD3C4}.tip-out{color:#F5A15A}
 #salesview-table tr.link{cursor:pointer}
@@ -1072,6 +1099,7 @@ tr.grp td .zchip{margin-right:8px;vertical-align:1px}
         <button class="btn" onclick="cookedStep(1)" title="The day after" aria-label="The day after">›</button>
         <button class="btn" onclick="cookedGo(todayStr())">Today</button>
         <button class="btn" onclick="printCooked()"><svg class="ic"><use href="#i-print"/></svg>Print</button>
+        <button class="btn primary" onclick="pickCookPhoto()"><svg class="ic"><use href="#i-in"/></svg>Read a photo</button>
       </div>
     </div>
     <div id="cooked-body"></div>
@@ -1358,6 +1386,7 @@ tr.grp td .zchip{margin-right:8px;vertical-align:1px}
 </div>
 
 <div id="modal-root"></div>
+<input type="file" id="cook-photo-in" accept="image/*" class="hidden" aria-hidden="true" tabindex="-1">
 <div id="tip"></div>
 <div id="toast"></div>
 
@@ -3158,6 +3187,47 @@ const ZH_DICT = /*ZH_DICT*/{
 "Pick another day above, or jump to the nearest day with cooks.":"在上方选择其他日期，或跳到最近有烹煮的一天。",
 "{d} · {n} batch":"{d} · {n} 批",
 "{d} · {n} batches":"{d} · {n} 批",
+"Read a photo":"读取照片",
+"From a photo":"从照片读取",
+"As logged":"按记录顺序",
+"photo":"照片",
+"Recorded from a photo":"从照片记录",
+"Reading the photo…":"正在读取照片…",
+"Claude is reading the sheet and matching each line to your products. This takes about 10–30 seconds. Nothing is recorded until you've checked it.":"Claude 正在读取单据，并把每一行对应到你的货品，大约需要 10–30 秒。你核对之前不会记录任何内容。",
+"Cooks from the photo":"照片中的烹煮",
+"Cooked on":"烹煮日期",
+"Read from the photo —change it if that's wrong.":"从照片读取 —如有错误请修改。",
+"No date on the photo, so it's today —change it if they were cooked another day.":"照片上没有日期，所以用今天 —如果是在其他日期烹煮的，请修改。",
+"This photo was already recorded":"这张照片已经记录过",
+"Cooks of":"烹煮日期",
+"recording it again would count it twice, so nothing is ticked.":"再次记录会重复计算，所以没有勾选任何一行。",
+"On the photo":"照片上的内容",
+"no product matched —pick one, or leave it out":"没有对应的货品 —请选择一个，或不记录",
+"check this":"请核对",
+"— leave out —":"— 不记录 —",
+"Record this line":"记录这一行",
+"Quantity":"数量",
+"Tap to enlarge":"点击放大",
+"No product lines were found on this photo.":"这张照片上没有找到货品行。",
+"Tick the lines to record. A product you pick for a line is remembered, so the same words match on their own next time.":"勾选要记录的行。你为某一行选择的货品会被记住，下次同样的写法会自动对应。",
+"Record {n} cook":"记录 {n} 批",
+"Record {n} cooks":"记录 {n} 批",
+"Recorded {n} cook from the photo · Undo available":"已从照片记录 {n} 批 · 可撤销",
+"Recorded {n} cooks from the photo · Undo available":"已从照片记录 {n} 批 · 可撤销",
+"Tick at least one line with a product and a quantity":"请至少勾选一行有货品和数量的",
+"Couldn't read the photo":"无法读取照片",
+"Try another photo":"换一张照片",
+"That file couldn't be opened as a picture. Send a photo or screenshot (JPG or PNG).":"这个文件无法作为图片打开。请发送照片或截图（JPG 或 PNG）。",
+"There are no products in this kitchen to match the lines against.":"这个厨房没有货品可以对应。",
+"Couldn't reach the server —check the connection and try again.":"无法连接服务器 —请检查网络后重试。",
+"Photo reading isn't switched on for this app yet —see README → Reading photos of cooks.":"此应用尚未开启照片读取 —见 README → Reading photos of cooks。",
+"Couldn't read the photo ({n}). Try again in a moment.":"无法读取照片（{n}）。请稍后再试。",
+"Sign in again, then retry":"请重新登录后重试",
+"Photo reading isn't set up: add ANTHROPIC_API_KEY in the Vercel project's environment variables":"照片读取尚未设置：请在 Vercel 项目的环境变量中添加 ANTHROPIC_API_KEY",
+"Photo reading isn't set up: add CLERK_PUBLISHABLE_KEY in the Vercel project's environment variables":"照片读取尚未设置：请在 Vercel 项目的环境变量中添加 CLERK_PUBLISHABLE_KEY",
+"Too many photos at once —wait a minute and retry":"同时读取的照片太多 —请等一分钟再试",
+"The photo couldn't be read —try another photo":"无法读取这张照片 —请换一张",
+"The record is too long to read in one go —photograph it in parts":"单据太长，无法一次读取 —请分段拍照",
 "＋ insert {n}":"＋ 插入 {n}"
 }/*/ZH_DICT*/;
 const LANG_KEY = "qf_lang";
@@ -5922,6 +5992,7 @@ function renderCook(){
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
         <button class="btn" onclick="cookAddLine()">+ Add line</button>
         <button class="btn" onclick="cookFromPlan()">Load today's schedule</button>
+        <button class="btn" onclick="pickCookPhoto()"><svg class="ic"><use href="#i-in"/></svg>From a photo</button>
         <button class="btn primary" style="margin-left:auto" onclick="cookSave()">Save cooks to stock</button>
       </div>
     </div></div>`;
@@ -5942,6 +6013,15 @@ function cookedStep(n){ cookedGo(dayAdd(cookedDate(), n)); }
 const cookedTime = ts => new Date(ts).toLocaleTimeString("en-SG", {hour:"numeric", minute:"2-digit"});
 const yieldCol = y => y<90 ? "var(--crit)" : y<98 ? "var(--warn)" : "var(--ok)";
 function cookedOn(d){ return state.tx.filter(t=>t.type==="production" && t.date===d).sort((a,b)=>a.ts-b.ts || a.id-b.id); }
+/* the order the day's batches are listed in: as logged, or by product name A → Z / Z → A (kept per browser) */
+let cookedSort = (()=>{ try{ const v = localStorage.getItem("qf_cooked_sort"); return v==="az" || v==="za" ? v : "logged"; }catch(e){ return "logged"; } })();
+function setCookedSort(v){ cookedSort = v; try{ localStorage.setItem("qf_cooked_sort", v); }catch(e){} renderCooked(); }
+function cookedSorted(rows, idOf){
+  if(cookedSort==="logged") return rows;
+  const nm = r => (item(idOf(r))||{}).name || "";
+  const out = rows.slice().sort((a,b)=>nm(a).localeCompare(nm(b), "en", {sensitivity:"base", numeric:true}));
+  return cookedSort==="za" ? out.reverse() : out;
+}
 function renderCooked(){
   const host = $("#cooked-body"); if(!host || isWarehouse()) return;
   if(!$("#cooked-date").value) $("#cooked-date").value = todayStr();
@@ -5962,7 +6042,7 @@ function renderCooked(){
       ${next ? `<button class="btn sm" style="margin-left:auto" onclick="cookedGo('${next}')"><span>Next cook day</span> · <span>${esc(dashDate(next))}</span> ›</button>` : ""}</div>`;
   const waiting = planFor(d).filter(p=>!p.done && item(p.itemId));
   const waitHtml = waiting.length ? `<div class="panel"><div class="panel-h"><h2>Scheduled, not logged as cooked</h2><span class="meta">${waiting.length} batch${waiting.length===1?"":"es"}</span></div>
-      <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Planned</th><th></th></tr></thead><tbody>${waiting.map(p=>{ const it = item(p.itemId);
+      <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Planned</th><th></th></tr></thead><tbody>${cookedSorted(waiting, p=>p.itemId).map(p=>{ const it = item(p.itemId);
         return `<tr><td class="name">${esc(it.name)}<span class="sub">${esc(it.uom||"")}</span></td><td class="num">${esc(fmtQty(it, p.qty))}</td><td class="num"><span class="tag t-info">Waiting</span></td></tr>`; }).join("")}</tbody></table></div>
       <div class="panel-b" style="border-top:1px solid var(--rule)"><button class="btn sm" onclick="$('#cook-date').value='${d}'; go('cook')">Log them on the Cook page</button></div></div>` : "";
   if(!rows.length){
@@ -5986,9 +6066,11 @@ function renderCooked(){
     ["Produced", kg>0 ? `${fmt(kg)} <span class="u">kg</span>` : fmt(units), kg>0 ? `<span>${fmt(units)} units</span>` : "units"],
     ["Kettle load", load!=null ? `<span style="color:${load>100?"var(--crit)":"var(--ink)"}">${fmt1(load)}%</span>` : "—", load!=null ? `<span>of ${fmt(cap)} kg a day</span>` : "no kg in the UOMs"],
     ["Yield", y!=null ? `<span style="color:${yieldCol(y)}">${fmt1(y)}%</span>` : "—", y!=null ? `<span>${fmt(r2c(aSum))} made of ${fmt(r2c(pSum))} planned</span>` : "no planned amounts"]]);
-  const table = `<div class="panel"><div class="panel-h"><h2>Batches cooked</h2><span class="meta">${esc(dashDate(d))}</span></div>
+  const sortBar = `<span class="seg ck-sort" role="group" aria-label="Order">${[["logged","As logged"],["az","A → Z"],["za","Z → A"]].map(([v,l])=>
+      `<button type="button" class="btn sm${cookedSort===v?" on":""}" onclick="setCookedSort('${v}')" aria-pressed="${cookedSort===v}">${l}</button>`).join("")}</span>`;
+  const table = `<div class="panel"><div class="panel-h"><h2>Batches cooked</h2>${sortBar}</div>
     <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Planned</th><th class="num">Produced</th><th class="num">Yield</th><th class="num">kg</th><th class="num">Logged</th></tr></thead><tbody>
-    ${rows.map(t=>{ const it = item(t.itemId), yy = t.planned>0 ? t.qty/t.planned*100 : null, k = kgOf(it, t.qty);
+    ${cookedSorted(rows, t=>t.itemId).map(t=>{ const it = item(t.itemId), yy = t.planned>0 ? t.qty/t.planned*100 : null, k = kgOf(it, t.qty);
       const logged = new Date(t.ts), ld = logged.getFullYear()+"-"+pad2(logged.getMonth()+1)+"-"+pad2(logged.getDate());
       return `<tr class="ck-row" ${it?`onclick="openKitchenGraph(${it.id})" title="Sales and production of this product, day by day"`:""}>
         <td class="name">${it ? esc(it.name) : '<span class="faint">(removed)</span>'}<span class="sub">${it ? esc(it.uom||"")+(it.code?" · "+esc(it.code):"") : ""}</span></td>
@@ -5996,7 +6078,7 @@ function renderCooked(){
         <td class="num"><b>${esc(fmtQty(it, t.qty))}</b></td>
         <td class="num">${yy!=null ? `<span style="color:${yieldCol(yy)};font-weight:600">${fmt1(yy)}%</span>` : ""}</td>
         <td class="num dim">${k ? fmt(r2c(k)) : "—"}</td>
-        <td class="num dim" style="white-space:nowrap">${ld===d ? esc(cookedTime(t.ts)) : `<span>${esc(shortDate(ld))}</span> ${esc(cookedTime(t.ts))}`}</td></tr>`; }).join("")}
+        <td class="num dim" style="white-space:nowrap">${/^Photo /.test(t.note||"") ? '<span class="tag t-off" title="Recorded from a photo">photo</span> ' : ""}${ld===d ? esc(cookedTime(t.ts)) : `<span>${esc(shortDate(ld))}</span> ${esc(cookedTime(t.ts))}`}</td></tr>`; }).join("")}
     <tr><td><b>Total</b></td><td class="num dim">${pSum ? fmt(r2c(pSum)) : ""}</td><td class="num"><b>${fmt(units)}</b></td><td class="num">${y!=null ? `<b style="color:${yieldCol(y)}">${fmt1(y)}%</b>` : ""}</td><td class="num"><b>${kg ? fmt(kg) : ""}</b></td><td></td></tr>
     </tbody></table></div></div>`;
   host.innerHTML = stripHtml + nav + tiles + table + waitHtml
@@ -6008,13 +6090,144 @@ function cookedStripShow(){
   const on = document.querySelector(".ck-day.on"), st = on && on.parentElement; if(!st) return;
   st.scrollLeft = on.offsetLeft - st.offsetLeft - (st.clientWidth - on.offsetWidth)/2;
 }
+/* ---------- reading a photo of what was cooked ----------
+   A photo of the handwritten 入库 sheet (0428) or a screenshot of the WhatsApp
+   message (0227) goes to the server function api/read-cooks.mjs, which has
+   Claude read it and match each line to this kitchen's products. Nothing is
+   recorded until a person has checked the lines: a clear match comes ticked,
+   anything unsure is left for them to pick. Each batch recorded keeps a short
+   fingerprint of the photo and the words written on it ("Photo 3fa9c2d1 ·
+   coleslaw new") —so the same photo isn't recorded twice by accident, and the
+   words people use for a product are sent along next time as names already
+   confirmed. */
+let cookPhoto = null;
+function pickCookPhoto(){
+  if(isWarehouse()) return;
+  const inp = $("#cook-photo-in"); inp.value = ""; inp.click();
+}
+async function photoHash(file){
+  const buf = await file.arrayBuffer();
+  try{ const d = new Uint8Array(await crypto.subtle.digest("SHA-256", buf)); return [...d.slice(0, 4)].map(x=>x.toString(16).padStart(2, "0")).join(""); }
+  catch(e){ let h = 0x811c9dc5; for(const x of new Uint8Array(buf)){ h ^= x; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, "0"); }
+}
+/* a phone photo is several MB: an upright JPEG no longer than 1600 px is plenty to read */
+async function shrinkPhoto(file){
+  let src;
+  try{ src = await createImageBitmap(file, {imageOrientation:"from-image"}); }
+  catch(e){ src = await new Promise((res, rej)=>{ const im = new Image(); im.onload = ()=>res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, k = Math.min(1, 1600/Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w*k)); c.height = Math.max(1, Math.round(h*k));
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  const url = c.toDataURL("image/jpeg", 0.85);
+  return {url, b64: url.slice(url.indexOf(",")+1)};
+}
+/* the words on a line without its quantity and unit: "coleslaw new 37 pkt" → "coleslaw new" */
+const photoWords = t => String(t||"").replace(/[\s.,:;\/-]*\d+(?:[.,]\d+)?\s*(?:pkts?|packs?|pkt\.|box(?:es)?|pcs?|ctns?|bags?|btls?|包|箱|个|件|盒|袋|瓶)?\.?\s*$/i, "").replace(/[\s.,:;\/-]+$/, "").trim();
+/* what people have written before for each product, newest first */
+function photoNames(){
+  const seen = new Map();
+  for(const t of state.tx.slice().sort((a,b)=>b.ts-a.ts)){
+    if(t.type!=="production") continue;
+    const m = /^Photo [0-9a-f]{8} · (.+)$/.exec(t.note||""); if(!m || !item(t.itemId)) continue;
+    const k = norm(m[1]); if(k && !seen.has(k)) seen.set(k, {text:m[1], id:t.itemId});
+  }
+  return [...seen.values()].slice(0, 300);
+}
+function cookPhotoFail(msg){
+  cookPhoto = null;
+  modal(`<h3>Couldn't read the photo</h3><p style="font-size:13px">${esc(msg)}</p>
+    <div class="mfoot"><button class="btn" onclick="closeModal()">Close</button><button class="btn primary" onclick="closeModal();pickCookPhoto()">Try another photo</button></div>`);
+}
+async function readCookPhotoFile(file){
+  if(!file || isWarehouse()) return;
+  modal(`<h3>Reading the photo…</h3><p class="dim" style="font-size:13px">Claude is reading the sheet and matching each line to your products. This takes about 10–30 seconds. Nothing is recorded until you've checked it.</p>`);
+  let prep, hash;
+  try{ [prep, hash] = await Promise.all([shrinkPhoto(file), photoHash(file)]); }
+  catch(e){ cookPhotoFail("That file couldn't be opened as a picture. Send a photo or screenshot (JPG or PNG)."); return; }
+  const products = active().filter(i=>!i.stopped).map(i=>({id:i.id, name:i.name, uom:i.uom||"", code:i.code||""}));
+  if(!products.length){ cookPhotoFail("There are no products in this kitchen to match the lines against."); return; }
+  let token = null; try{ token = clerk && clerk.session ? await clerk.session.getToken() : null; }catch(e){}
+  let r, data = null;
+  try{
+    r = await fetch("/api/read-cooks", {method:"POST", headers:Object.assign({"content-type":"application/json"}, token ? {authorization:"Bearer "+token} : {}),
+      body: JSON.stringify({image:prep.b64, media_type:"image/jpeg", dept:activeDept().code, products, known:photoNames()})});
+    try{ data = await r.json(); }catch(e){}
+  }catch(e){ cookPhotoFail("Couldn't reach the server —check the connection and try again."); return; }
+  if(!r.ok || !data || !Array.isArray(data.lines)){
+    cookPhotoFail(data && data.error ? data.error : r.status===404 ? "Photo reading isn't switched on for this app yet —see README → Reading photos of cooks." : "Couldn't read the photo ("+r.status+"). Try again in a moment.");
+    return;
+  }
+  const dup = state.tx.filter(t=>t.type==="production" && (t.note||"").startsWith("Photo "+hash+" "));
+  cookPhoto = {hash, url:prep.url, date:data.date || "", dup: dup.length ? dup[0].date : null,
+    lines: data.lines.map(l=>{ const it = l.product_id ? item(l.product_id) : null;
+      return {text:l.text, words:photoWords(l.text) || l.text, qty:l.qty, unit:l.unit||"", itemId: it ? it.id : null, sure:!!l.sure && !!it, note:l.note||"", on:!dup.length && !!l.sure && !!it && l.qty>0}; })};
+  renderCookPhoto();
+}
+function renderCookPhoto(){
+  const p = cookPhoto; if(!p) return;
+  const opts = active().slice().sort((a,b)=>a.name.localeCompare(b.name)).map(i=>[i.id, `${i.name} · ${i.uom||""}`]);
+  const n = p.lines.filter(l=>l.on && l.itemId && l.qty>0).length;
+  modal(`<h3>Cooks from the photo</h3>
+    <div class="cp-top"><img class="cp-img" src="${p.url}" alt="The photo" onclick="this.classList.toggle('big')" title="Tap to enlarge">
+      <div class="cp-meta">
+        <div class="field"><label for="cp-date">Cooked on</label><input type="date" id="cp-date" value="${esc(p.date || todayStr())}"></div>
+        <p class="dim" style="font-size:12px;margin:-6px 0 0">${p.date ? "Read from the photo —change it if that's wrong." : "No date on the photo, so it's today —change it if they were cooked another day."}</p>
+        ${p.dup ? `<div class="cp-warn"><b>This photo was already recorded</b><br><span>Cooks of</span> <span>${esc(dashDate(p.dup))}</span> · <span>recording it again would count it twice, so nothing is ticked.</span></div>` : ""}
+      </div></div>
+    ${p.lines.length ? `<div class="scroll"><table class="cp-lines"><thead><tr><th></th><th>On the photo</th><th>Product</th><th class="num">Qty</th></tr></thead><tbody>
+      ${p.lines.map((l,i)=>`<tr class="${!l.itemId ? "cp-none" : !l.sure ? "cp-unsure" : ""}">
+        <td><input type="checkbox" ${l.on?"checked":""} onchange="cpSet(${i},'on',this.checked)" aria-label="Record this line"></td>
+        <td><span class="cp-text" data-notr>${esc(l.text)}</span>${!l.itemId ? `<span class="sub">no product matched —pick one, or leave it out</span>` : !l.sure ? `<span class="sub"><span>check this</span>${l.note?" · ":""}<span data-notr>${esc(l.note)}</span></span>` : ""}</td>
+        <td><select onchange="cpSet(${i},'itemId',this.value)" aria-label="Product"><option value="">— leave out —</option>${opts.map(([id, lab])=>`<option value="${id}" ${id===l.itemId?"selected":""}>${esc(lab)}</option>`).join("")}</select></td>
+        <td class="num"><input type="number" min="0" step="any" value="${l.qty}" onchange="cpSet(${i},'qty',this.value)" aria-label="Quantity" style="width:80px"></td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="empty" style="padding:20px 10px">No product lines were found on this photo.</div>`}
+    <p class="dim" style="font-size:12px;margin-top:8px">Tick the lines to record. A product you pick for a line is remembered, so the same words match on their own next time.</p>
+    <div class="mfoot"><button class="btn" onclick="cookPhoto=null;closeModal()">Cancel</button>
+      <button class="btn primary" id="cp-go" onclick="applyCookPhoto()" ${n?"":"disabled"}>Record ${n} cook${n===1?"":"s"}</button></div>`);
+  $("#modal-root .modal").classList.add("wide");
+}
+/* changes on the review screen update it in place —redrawing it while a box
+   is being left would fire that box's change again, mid-redraw */
+function cpSet(i, k, v){
+  const p = cookPhoto, l = p && p.lines[i]; if(!l) return;
+  if(k==="itemId"){ l.itemId = v ? Number(v) : null; l.sure = !!l.itemId; l.on = !!l.itemId && l.qty>0 && !p.dup; }
+  else if(k==="qty"){ l.qty = Math.max(0, parseFloat(v)||0); if(!(l.qty>0)) l.on = false; }
+  else l.on = !!v && !!l.itemId && l.qty>0;
+  const tr = document.querySelectorAll(".cp-lines tbody tr")[i];
+  if(tr){
+    tr.querySelector("input[type=checkbox]").checked = l.on;
+    if(k==="itemId"){ tr.classList.remove("cp-none", "cp-unsure"); const sub = tr.querySelector(".sub"); if(sub) sub.remove(); if(!l.itemId) tr.classList.add("cp-none"); }
+  }
+  const n = p.lines.filter(x=>x.on && x.itemId && x.qty>0).length, go = $("#cp-go");
+  if(go){ go.disabled = !n; go.textContent = "Record "+n+" cook"+(n===1?"":"s"); }
+}
+function applyCookPhoto(){
+  const p = cookPhoto; if(!p) return;
+  const d = ($("#cp-date") && $("#cp-date").value) || todayStr();
+  const rows = p.lines.filter(l=>l.on && l.itemId && l.qty>0 && item(l.itemId));
+  if(!rows.length){ toast("Tick at least one line with a product and a quantity"); return; }
+  const b = uid("batchSeq");
+  for(const l of rows){
+    const it = item(l.itemId);
+    it.stock = r2(it.stock + l.qty);
+    const t = newTx({ts:Date.now(), date:d, itemId:it.id, type:"production", qty:l.qty, note:"Photo "+p.hash+" · "+String(l.words).slice(0, 80), b});
+    const pl = state.plan.find(x=>x.date===d && x.itemId===it.id && !x.done);
+    if(pl){ t.planned = pl.qty; pl.done = true; }
+    state.tx.push(t);
+  }
+  state.lastBatch = b; state.lastBatchBills = null;
+  cookPhoto = null;
+  save(); closeModal();
+  $("#cooked-date").value = d; go("cooked");
+  toast("Recorded "+rows.length+" cook"+(rows.length===1?"":"s")+" from the photo · Undo available");
+}
 /* a printable sheet of the day's cooks, to file or sign */
 function printCooked(){
   const d = cookedDate(), rows = cookedOn(d), ad = activeDept();
   if(!rows.length){ toast("Nothing was logged as cooked on "+dashDate(d)); return; }
   const r2c = n => Math.round(n*100)/100;
   const units = r2c(rows.reduce((a,t)=>a+t.qty, 0)), kg = r2c(rows.reduce((a,t)=>a+kgOf(item(t.itemId), t.qty), 0));
-  const body = rows.map(t=>{ const it = item(t.itemId), yy = t.planned>0 ? t.qty/t.planned*100 : null;
+  const body = cookedSorted(rows, t=>t.itemId).map(t=>{ const it = item(t.itemId), yy = t.planned>0 ? t.qty/t.planned*100 : null;
     return `<tr><td>${esc(it ? it.name : "(removed)")}<div class="s">${esc(it ? (it.uom||"")+(it.code?" · "+it.code:"") : "")}</div></td><td class="n">${t.planned>0 ? esc(fmtQty(it, t.planned)) : "—"}</td>
       <td class="n b">${esc(fmtQty(it, t.qty))}</td><td class="n">${yy!=null ? fmt1(yy)+"%" : ""}</td><td class="n">${kgOf(it, t.qty) ? fmt(r2c(kgOf(it, t.qty))) : "—"}</td><td class="n">${esc(cookedTime(t.ts))}</td></tr>`; }).join("");
   const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${esc(ad.code)} cooked ${d}</title>
@@ -12079,6 +12292,7 @@ $("#isum-to").addEventListener("change", renderIssueSummary);
 $("#isum-co-drill").addEventListener("change", renderIssueSummary);
 $("#cook-date").addEventListener("change", renderCook);
 $("#cooked-date").addEventListener("change", renderCooked);
+$("#cook-photo-in").addEventListener("change", e=>{ const f = e.target.files && e.target.files[0]; e.target.value = ""; if(f) readCookPhotoFile(f); });
 $("#restore-file").addEventListener("change", e=>{
   const f = e.target.files[0]; if(!f) return;
   const r = new FileReader();

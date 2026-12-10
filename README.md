@@ -141,9 +141,59 @@ Cook page.
   that day too. Tap one for that product's sales and production over time.
 - **Scheduled, not logged as cooked:** batches on that day's schedule that were
   never logged.
+- **Order:** **As logged**, **A → Z** or **Z → A** by product name, for the
+  list, the not-logged list and the printed sheet. The browser remembers the
+  choice.
 - **Print:** a sheet of the day's batches with totals and lines to sign.
 - **From the Cook page:** **What was cooked** opens Cooked on the Cook page's
   date.
+
+### Reading photos of cooks (kitchens)
+
+Instead of typing cooks in, a kitchen can send a picture of what was cooked
+into stock (入库) and have it read: 0428's handwritten sheet, or 0227's
+WhatsApp message as a screenshot.
+
+- **Where:** **Read a photo** on the Cooked page, or **From a photo** under
+  *Log completed cooks* on the Cook page. On a phone it opens the camera or the
+  photo library.
+- **How it's read:** Claude reads the picture and matches each line to this
+  kitchen's products. It copes with handwriting, a sideways photo, and mixed
+  English and Chinese. A line holding only a pack size and a number ("2kg. 1")
+  belongs to the product above it.
+- **Checking:** nothing is recorded until someone has checked it.
+  - A clear match comes ticked.
+  - A line it's unsure of is amber, with the reason, and isn't ticked.
+  - A line with no matching product is red. Pick the product or leave it out.
+  - Quantities can be corrected. The date is the one written on the sheet, or
+    today if there isn't one.
+- **Recording:** **Record** adds them as cooks: the balances go up and they
+  show on the Cooked page marked **photo**.
+  - A batch on that day's schedule takes its planned amount, so its yield
+    shows.
+  - **Undo** takes the whole photo back off.
+- **It learns the kitchen's words:** each batch keeps the words written for it
+  ("coleslaw new"). Next time those words are sent along as confirmed names,
+  so a shorthand like 粥但 only has to be picked once.
+- **No double counting:** the same photo recorded twice is caught. It warns,
+  and nothing is ticked.
+
+**Setting it up (once):** the reading runs in a small server function,
+`api/read-cooks.mjs`, deployed by Vercel with the app. It keeps the Claude API
+key off the web page. In the Vercel project, under Settings → Environment
+Variables, add:
+
+- `ANTHROPIC_API_KEY`: a Claude API key, from platform.claude.com → API keys.
+- `CLERK_PUBLISHABLE_KEY`: the same `pk_live_…` key the app's setup screen
+  asks for. Only people signed in to the app can have photos read.
+
+Then redeploy. Until both are set, the app explains what's missing instead of
+reading.
+
+**Cost:** each photo is read by Claude Opus 5.5, about 5 US cents a photo with
+a few hundred products. The function also asks the API to retry on another
+model if a photo is declined. Photos go to Anthropic's API to be read; the app
+doesn't keep them.
 
 ### Sales and production of one product (kitchens)
 

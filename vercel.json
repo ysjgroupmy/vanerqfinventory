@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/read-cooks.mjs": { "maxDuration": 60 }
+  }
+}
