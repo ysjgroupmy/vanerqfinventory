@@ -121,6 +121,30 @@ Every page fits the screen width, with no sideways scrolling:
 - **Shelves view:** dragging cards may not work on every phone. If it doesn't,
   change a product's rack code with **Edit**.
 
+### Cooked: what was cooked on any day (kitchens)
+
+**Cooked** (next to Cook in the kitchen menu) shows every batch logged as
+cooked on the day picked. Batches come from **Log completed cooks** on the
+Cook page.
+
+- **Picking a day:** type or pick any date, step a day at a time with
+  **‹ ›**, or press **Today**.
+  - The strip of two weeks around the day marks which days had cooks and how
+    many batches; tap a day to open it.
+  - **Previous / Next cook day** skip the days nothing was cooked.
+- **Figures:** batches and products, how much was produced (kg when the UOM
+  has a weight, units otherwise), the kettle load against the daily capacity
+  in Setup, and the yield (made against planned, for batches with a planned
+  amount).
+- **Batches cooked:** each batch with its planned amount, what came out, the
+  yield, its kg and when it was logged. A batch logged on a later day shows
+  that day too. Tap one for that product's sales and production over time.
+- **Scheduled, not logged as cooked:** batches on that day's schedule that were
+  never logged.
+- **Print:** a sheet of the day's batches with totals and lines to sign.
+- **From the Cook page:** **What was cooked** opens Cooked on the Cook page's
+  date.
+
 ### Sales and production of one product (kitchens)
 
 On a kitchen's Stock page (0428, 0227), **Sales** on a product opens its sales

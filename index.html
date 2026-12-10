@@ -355,6 +355,20 @@ textarea{width:100%;resize:vertical;font-family:var(--f-mono);font-size:12px;lin
 .sg-stats+.sg-stats{margin-top:-15px}
 .sg-stat .v .u{font-size:12.5px;font-weight:500;color:var(--ink-2)}
 .legend i.lk{width:14px;height:2px;border:none;vertical-align:3px}
+.ck-strip{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.ck-day{flex:1 0 46px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border:1px solid var(--rule-2);background:var(--panel);cursor:pointer;font:inherit;color:var(--ink-3)}
+.ck-day .w{font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.ck-day .n{font:600 16px var(--f-mono);color:var(--ink-2)}
+.ck-day .c{font:700 10px var(--f-mono);min-height:13px;color:var(--series-in)}
+.ck-day.has{background:var(--accent-ink);border-color:#B9D3CF}
+.ck-day.has .n{color:var(--ink)}
+.ck-day.today .w{color:var(--accent);font-weight:700}
+.ck-day.on{background:var(--accent);border-color:var(--accent)}
+.ck-day.on .w,.ck-day.on .n,.ck-day.on .c{color:#fff}
+.ck-day:hover:not(.on){border-color:var(--accent)}
+.ck-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+tr.ck-row{cursor:pointer}
+tr.ck-row:hover td{background:var(--panel-3)}
 .tip-in{color:#5FD3C4}.tip-out{color:#F5A15A}
 #salesview-table tr.link{cursor:pointer}
 #salesview-table tr.link:hover td{background:var(--panel-3)}
@@ -918,6 +932,7 @@ tr.grp td .zchip{margin-right:8px;vertical-align:1px}
     <button data-page="stocktake"><span class="st">04</span><svg class="ic"><use href="#i-clip"/></svg>Stocktake<span class="dot"></span></button>
     <button data-page="count"><span class="st">05</span><svg class="ic"><use href="#i-count"/></svg>Count</button>
     <button data-page="cook" data-scope="kitchen"><span class="st">06</span><svg class="ic"><use href="#i-cook"/></svg>Cook</button>
+    <button data-page="cooked" data-scope="kitchen"><span class="st">06</span><svg class="ic"><use href="#i-clip"/></svg>Cooked</button>
     <button data-page="sales" data-scope="kitchen"><span class="st">07</span><svg class="ic"><use href="#i-sales"/></svg>Sales In</button>
     <button data-page="salesview" data-scope="kitchen"><span class="st">08</span><svg class="ic"><use href="#i-chart"/></svg>Sales</button>
     <button data-page="receive" data-scope="warehouse"><span class="st">08</span><svg class="ic"><use href="#i-in"/></svg>Receive Stock</button>
@@ -1041,9 +1056,25 @@ tr.grp td .zchip{margin-right:8px;vertical-align:1px}
       <div><h1>Cook Schedule</h1><div class="psub">Plan the day's batches against kettle capacity, then log what actually came out. Actual against planned gives you yield.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="lbl">Cook date</span><input type="date" id="cook-date">
+        <button class="btn" onclick="$('#cooked-date').value = cookDate(); go('cooked')"><svg class="ic"><use href="#i-clip"/></svg>What was cooked</button>
       </div>
     </div>
     <div id="cook-body"></div>
+  </section>
+
+  <!-- ======== 06 COOKED (kitchens) ======== -->
+  <section id="page-cooked" class="hidden">
+    <div class="phead">
+      <div><h1>Cooked</h1><div class="psub">Everything logged as cooked on a day —pick any date, or step through the days. Batches come from Log completed cooks on the Cook page.</div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn" onclick="cookedStep(-1)" title="The day before" aria-label="The day before">‹</button>
+        <input type="date" id="cooked-date" aria-label="Date">
+        <button class="btn" onclick="cookedStep(1)" title="The day after" aria-label="The day after">›</button>
+        <button class="btn" onclick="cookedGo(todayStr())">Today</button>
+        <button class="btn" onclick="printCooked()"><svg class="ic"><use href="#i-print"/></svg>Print</button>
+      </div>
+    </div>
+    <div id="cooked-body"></div>
   </section>
 
   <!-- ======== 04 SALES IN ======== -->
@@ -3101,6 +3132,32 @@ const ZH_DICT = /*ZH_DICT*/{
 "Go to Sales In":"前往销售导入",
 "Go to Cook":"前往烹煮",
 "Nothing sold or cooked in these days.":"这些天没有销售或生产。",
+"Everything logged as cooked on a day —pick any date, or step through the days. Batches come from Log completed cooks on the Cook page.":"每天记录的所有烹煮 —选择任意日期，或逐日查看。批次来自烹煮页的“记录完成的烹煮”。",
+"What was cooked":"煮了什么",
+"The day before":"前一天",
+"The day after":"后一天",
+"Previous cook day":"上一个烹煮日",
+"Next cook day":"下一个烹煮日",
+"No cooks logged before this day":"这天之前没有烹煮记录",
+"Batches":"批次",
+"Kettle load":"煮锅负荷",
+"of {n} kg a day":"占每天 {n} kg",
+"no kg in the UOMs":"规格中没有 kg",
+"{n} made of {n} planned":"实做 {n1} / 计划 {n2}",
+"no planned amounts":"没有计划数量",
+"Logged":"记录时间",
+"Scheduled, not logged as cooked":"已排期，未记录烹煮",
+"{n} batch":"{n} 批",
+"{n} batches":"{n} 批",
+"Waiting":"等待中",
+"Log them on the Cook page":"到烹煮页记录",
+"Tap a product for its sales and production over time. A batch logged on a later day shows that day under Logged.":"点击货品可查看其历来的销售和生产。如果批次是在之后某天才记录的，记录时间会显示那一天。",
+"Nothing was logged as cooked on {d}":"{d} 没有烹煮记录",
+"That day hasn't come yet.":"那一天还没到。",
+"Cooks show here as soon as they're saved on the Cook page.":"在烹煮页保存后，烹煮会立即显示在这里。",
+"Pick another day above, or jump to the nearest day with cooks.":"在上方选择其他日期，或跳到最近有烹煮的一天。",
+"{d} · {n} batch":"{d} · {n} 批",
+"{d} · {n} batches":"{d} · {n} 批",
 "＋ insert {n}":"＋ 插入 {n}"
 }/*/ZH_DICT*/;
 const LANG_KEY = "qf_lang";
@@ -5870,6 +5927,108 @@ function renderCook(){
     </div></div>`;
   body.innerHTML = html;
   renderCookLines();
+}
+/* ============================================================
+   COOKED (kitchens) —what was cooked on any day
+   Every batch logged on the Cook page (Log completed cooks) for the date
+   picked: what was planned, what came out, the yield, its weight against the
+   kettle's capacity, and when it was logged. A strip of days around it shows
+   which days had cooks, so a gap is easy to see and any day is one tap away;
+   Previous / Next cook day skip the days nothing was cooked.
+   ============================================================ */
+function cookedDate(){ return $("#cooked-date").value || todayStr(); }
+function cookedGo(d){ if(d){ $("#cooked-date").value = d; renderCooked(); } }
+function cookedStep(n){ cookedGo(dayAdd(cookedDate(), n)); }
+const cookedTime = ts => new Date(ts).toLocaleTimeString("en-SG", {hour:"numeric", minute:"2-digit"});
+const yieldCol = y => y<90 ? "var(--crit)" : y<98 ? "var(--warn)" : "var(--ok)";
+function cookedOn(d){ return state.tx.filter(t=>t.type==="production" && t.date===d).sort((a,b)=>a.ts-b.ts || a.id-b.id); }
+function renderCooked(){
+  const host = $("#cooked-body"); if(!host || isWarehouse()) return;
+  if(!$("#cooked-date").value) $("#cooked-date").value = todayStr();
+  const d = cookedDate(), today = todayStr();
+  const per = new Map();
+  for(const t of state.tx) if(t.type==="production") per.set(t.date, (per.get(t.date)||0) + 1);
+  const cookDays = [...per.keys()].sort();
+  const prev = cookDays.filter(x=>x<d).pop(), next = cookDays.find(x=>x>d);
+  const rows = cookedOn(d);
+  /* the strip: two weeks around the day, never past today */
+  const end = d>today ? d : [dayAdd(d, 4), today].sort()[0];
+  const strip = []; for(let x = dayAdd(end, -14); x<=end; x = dayAdd(x, 1)) strip.push(x);
+  const stripHtml = `<div class="ck-strip" role="group" aria-label="Days">${strip.map(x=>{ const n = per.get(x)||0, dt = new Date(x+"T12:00");
+      return `<button type="button" class="ck-day${x===d?" on":""}${n?" has":""}${x===today?" today":""}" onclick="cookedGo('${x}')" title="${esc(dashDate(x))}${n ? " · "+n+" batch"+(n===1?"":"es") : ""}">
+        <span class="w">${LANG==="zh" ? "周"+"日一二三四五六"[dt.getDay()] : esc(dt.toLocaleDateString("en-SG",{weekday:"short"}))}</span><span class="n">${dt.getDate()}</span><span class="c">${n||""}</span></button>`; }).join("")}</div>`;
+  const nav = `<div class="ck-nav">
+      ${prev ? `<button class="btn sm" onclick="cookedGo('${prev}')">‹ <span>Previous cook day</span> · <span>${esc(dashDate(prev))}</span></button>` : `<span class="dim" style="font-size:12px">No cooks logged before this day</span>`}
+      ${next ? `<button class="btn sm" style="margin-left:auto" onclick="cookedGo('${next}')"><span>Next cook day</span> · <span>${esc(dashDate(next))}</span> ›</button>` : ""}</div>`;
+  const waiting = planFor(d).filter(p=>!p.done && item(p.itemId));
+  const waitHtml = waiting.length ? `<div class="panel"><div class="panel-h"><h2>Scheduled, not logged as cooked</h2><span class="meta">${waiting.length} batch${waiting.length===1?"":"es"}</span></div>
+      <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Planned</th><th></th></tr></thead><tbody>${waiting.map(p=>{ const it = item(p.itemId);
+        return `<tr><td class="name">${esc(it.name)}<span class="sub">${esc(it.uom||"")}</span></td><td class="num">${esc(fmtQty(it, p.qty))}</td><td class="num"><span class="tag t-info">Waiting</span></td></tr>`; }).join("")}</tbody></table></div>
+      <div class="panel-b" style="border-top:1px solid var(--rule)"><button class="btn sm" onclick="$('#cook-date').value='${d}'; go('cook')">Log them on the Cook page</button></div></div>` : "";
+  if(!rows.length){
+    host.innerHTML = stripHtml + nav + `<div class="panel"><div class="empty" style="padding:34px 16px"><b>Nothing was logged as cooked on ${esc(dashDate(d))}</b>
+        ${d>today ? "That day hasn't come yet." : d===today ? "Cooks show here as soon as they're saved on the Cook page." : "Pick another day above, or jump to the nearest day with cooks."}
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          ${d===today ? `<button class="btn primary" onclick="$('#cook-date').value='${d}'; go('cook')">Go to Cook</button>` : ""}
+          ${prev ? `<button class="btn" onclick="cookedGo('${prev}')">‹ <span>${esc(dashDate(prev))}</span></button>` : ""}${next ? `<button class="btn" onclick="cookedGo('${next}')"><span>${esc(dashDate(next))}</span> ›</button>` : ""}</div></div></div>` + waitHtml;
+    cookedStripShow();
+    return;
+  }
+  const r2c = n => Math.round(n*100)/100;
+  const units = r2c(rows.reduce((a,t)=>a+t.qty, 0));
+  const kg = r2c(rows.reduce((a,t)=>a+kgOf(item(t.itemId), t.qty), 0));
+  const withPlan = rows.filter(t=>t.planned>0), pSum = withPlan.reduce((a,t)=>a+t.planned, 0), aSum = withPlan.reduce((a,t)=>a+t.qty, 0);
+  const y = pSum>0 ? aSum/pSum*100 : null;
+  const prods = new Set(rows.map(t=>t.itemId)).size;
+  const cap = state.capacity||0, load = cap>0 && kg>0 ? kg/cap*100 : null;
+  const tiles = dashTiles([
+    ["Batches", fmt(rows.length), `<span>${prods} product${prods===1?"":"s"}</span>`],
+    ["Produced", kg>0 ? `${fmt(kg)} <span class="u">kg</span>` : fmt(units), kg>0 ? `<span>${fmt(units)} units</span>` : "units"],
+    ["Kettle load", load!=null ? `<span style="color:${load>100?"var(--crit)":"var(--ink)"}">${fmt1(load)}%</span>` : "—", load!=null ? `<span>of ${fmt(cap)} kg a day</span>` : "no kg in the UOMs"],
+    ["Yield", y!=null ? `<span style="color:${yieldCol(y)}">${fmt1(y)}%</span>` : "—", y!=null ? `<span>${fmt(r2c(aSum))} made of ${fmt(r2c(pSum))} planned</span>` : "no planned amounts"]]);
+  const table = `<div class="panel"><div class="panel-h"><h2>Batches cooked</h2><span class="meta">${esc(dashDate(d))}</span></div>
+    <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Planned</th><th class="num">Produced</th><th class="num">Yield</th><th class="num">kg</th><th class="num">Logged</th></tr></thead><tbody>
+    ${rows.map(t=>{ const it = item(t.itemId), yy = t.planned>0 ? t.qty/t.planned*100 : null, k = kgOf(it, t.qty);
+      const logged = new Date(t.ts), ld = logged.getFullYear()+"-"+pad2(logged.getMonth()+1)+"-"+pad2(logged.getDate());
+      return `<tr class="ck-row" ${it?`onclick="openKitchenGraph(${it.id})" title="Sales and production of this product, day by day"`:""}>
+        <td class="name">${it ? esc(it.name) : '<span class="faint">(removed)</span>'}<span class="sub">${it ? esc(it.uom||"")+(it.code?" · "+esc(it.code):"") : ""}</span></td>
+        <td class="num dim">${t.planned>0 ? esc(fmtQty(it, t.planned)) : "—"}</td>
+        <td class="num"><b>${esc(fmtQty(it, t.qty))}</b></td>
+        <td class="num">${yy!=null ? `<span style="color:${yieldCol(yy)};font-weight:600">${fmt1(yy)}%</span>` : ""}</td>
+        <td class="num dim">${k ? fmt(r2c(k)) : "—"}</td>
+        <td class="num dim" style="white-space:nowrap">${ld===d ? esc(cookedTime(t.ts)) : `<span>${esc(shortDate(ld))}</span> ${esc(cookedTime(t.ts))}`}</td></tr>`; }).join("")}
+    <tr><td><b>Total</b></td><td class="num dim">${pSum ? fmt(r2c(pSum)) : ""}</td><td class="num"><b>${fmt(units)}</b></td><td class="num">${y!=null ? `<b style="color:${yieldCol(y)}">${fmt1(y)}%</b>` : ""}</td><td class="num"><b>${kg ? fmt(kg) : ""}</b></td><td></td></tr>
+    </tbody></table></div></div>`;
+  host.innerHTML = stripHtml + nav + tiles + table + waitHtml
+    + `<p class="dim" style="font-size:12px;margin-top:-4px">Tap a product for its sales and production over time. A batch logged on a later day shows that day under Logged.</p>`;
+  cookedStripShow();
+}
+/* on a phone the strip scrolls sideways —keep the picked day in view */
+function cookedStripShow(){
+  const on = document.querySelector(".ck-day.on"), st = on && on.parentElement; if(!st) return;
+  st.scrollLeft = on.offsetLeft - st.offsetLeft - (st.clientWidth - on.offsetWidth)/2;
+}
+/* a printable sheet of the day's cooks, to file or sign */
+function printCooked(){
+  const d = cookedDate(), rows = cookedOn(d), ad = activeDept();
+  if(!rows.length){ toast("Nothing was logged as cooked on "+dashDate(d)); return; }
+  const r2c = n => Math.round(n*100)/100;
+  const units = r2c(rows.reduce((a,t)=>a+t.qty, 0)), kg = r2c(rows.reduce((a,t)=>a+kgOf(item(t.itemId), t.qty), 0));
+  const body = rows.map(t=>{ const it = item(t.itemId), yy = t.planned>0 ? t.qty/t.planned*100 : null;
+    return `<tr><td>${esc(it ? it.name : "(removed)")}<div class="s">${esc(it ? (it.uom||"")+(it.code?" · "+it.code:"") : "")}</div></td><td class="n">${t.planned>0 ? esc(fmtQty(it, t.planned)) : "—"}</td>
+      <td class="n b">${esc(fmtQty(it, t.qty))}</td><td class="n">${yy!=null ? fmt1(yy)+"%" : ""}</td><td class="n">${kgOf(it, t.qty) ? fmt(r2c(kgOf(it, t.qty))) : "—"}</td><td class="n">${esc(cookedTime(t.ts))}</td></tr>`; }).join("");
+  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${esc(ad.code)} cooked ${d}</title>
+<style>body{font:13px/1.4 "IBM Plex Sans","Noto Sans SC",sans-serif;padding:24px 28px;color:#12171A}h1{font-size:22px;margin:0 0 4px}p{color:#586268;margin:0 0 14px}
+table{border-collapse:collapse;width:100%}th{text-align:left;font:600 10px monospace;letter-spacing:.08em;text-transform:uppercase;color:#586268;border-bottom:2px solid #12171A;padding:6px}
+td{padding:8px 6px;border-bottom:1px solid #D6DBD5;vertical-align:top}.n{text-align:right;white-space:nowrap}.b{font-weight:700}.s{font:11px monospace;color:#8B948F}
+tfoot td{border-top:2px solid #12171A;border-bottom:none;font-weight:700}.sig{margin-top:40px;display:flex;gap:40px}.sig div{flex:1;border-top:1px solid #12171A;padding-top:4px;color:#586268;font-size:12px}
+.pb{position:fixed;top:12px;right:12px;background:#0B4F4A;color:#fff;border:none;padding:9px 17px;font:600 13px sans-serif;cursor:pointer}@media print{.pb{display:none}}</style></head><body>
+<button class="pb" onclick="window.print()">Print / Save PDF</button>
+<h1>Cooked 已烹煮 —${esc(dashDate(d))}</h1><p>${esc(ad.code)} ${esc(ad.name||"")} · ${rows.length} batch${rows.length===1?"":"es"} · ${fmt(units)} units${kg?" · "+fmt(kg)+" kg":""}</p>
+<table><thead><tr><th>Item 货品</th><th class="n">Planned 计划</th><th class="n">Produced 实产</th><th class="n">Yield 出品率</th><th class="n">kg</th><th class="n">Logged 记录</th></tr></thead><tbody>${body}</tbody>
+<tfoot><tr><td>Total 合计</td><td></td><td class="n">${fmt(units)}</td><td></td><td class="n">${kg ? fmt(kg) : ""}</td><td></td></tr></tfoot></table>
+<div class="sig"><div>Production head 生产主管${state.prodHead ? ": "+esc(state.prodHead) : ""}</div><div>Checked by 核对</div></div></body></html>`;
+  openOrSave(doc, ad.code+"-cooked-"+d+".html");
 }
 function planManual(){
   const id = parseInt($("#pl-item").value), q = parseFloat($("#pl-qty").value);
@@ -11866,7 +12025,7 @@ function applyDeptTypeNav(){
    imported. The top bar, the menu's alarms and the low-stock check belong to
    every page. Each page's drawing only touches its own section. */
 const PAGE_RENDER = {panel:()=>renderPanel(), alerts:()=>renderLowStock(), stock:()=>renderStock(), racks:()=>renderRacks(),
-  stocktake:()=>renderStocktake(), count:()=>renderCount(), cook:()=>renderCook(), salesview:()=>renderSalesView(),
+  stocktake:()=>renderStocktake(), count:()=>renderCount(), cook:()=>renderCook(), cooked:()=>renderCooked(), salesview:()=>renderSalesView(),
   receive:()=>renderReceive(), issue:()=>renderIssueStock(), salesded:()=>renderSalesDeduction(), issuesum:()=>renderIssueSummary(),
   log:()=>renderLog(), setup:()=>renderSetup()};
 function render(){
@@ -11919,6 +12078,7 @@ $("#isum-from").addEventListener("change", renderIssueSummary);
 $("#isum-to").addEventListener("change", renderIssueSummary);
 $("#isum-co-drill").addEventListener("change", renderIssueSummary);
 $("#cook-date").addEventListener("change", renderCook);
+$("#cooked-date").addEventListener("change", renderCooked);
 $("#restore-file").addEventListener("change", e=>{
   const f = e.target.files[0]; if(!f) return;
   const r = new FileReader();
@@ -12055,6 +12215,7 @@ function startApp(){
   mountUserButton();
   $("#sales-date").value = todayStr();
   $("#cook-date").value = todayStr();
+  $("#cooked-date").value = todayStr();
   initStorage();
 }
 function mountUserButton(){
