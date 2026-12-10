@@ -1092,14 +1092,15 @@ tr.grp td .zchip{margin-right:8px;vertical-align:1px}
   <!-- ======== 06 COOKED (kitchens) ======== -->
   <section id="page-cooked" class="hidden">
     <div class="phead">
-      <div><h1>Cooked</h1><div class="psub">Everything logged as cooked on a day —pick any date, or step through the days. Batches come from Log completed cooks on the Cook page.</div></div>
+      <div><h1>Cooked</h1><div class="psub">Everything logged as cooked on a day —pick any date, or step through the days. Batches come from Log completed cooks on the Cook page.</div>
+        <div class="psub">To record cooks from a photo or screenshot, copy it and press Ctrl+V here (⌘V on a Mac) —or use Read a photo.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <button class="btn" onclick="cookedStep(-1)" title="The day before" aria-label="The day before">‹</button>
         <input type="date" id="cooked-date" aria-label="Date">
         <button class="btn" onclick="cookedStep(1)" title="The day after" aria-label="The day after">›</button>
         <button class="btn" onclick="cookedGo(todayStr())">Today</button>
         <button class="btn" onclick="printCooked()"><svg class="ic"><use href="#i-print"/></svg>Print</button>
-        <button class="btn primary" onclick="pickCookPhoto()"><svg class="ic"><use href="#i-in"/></svg>Read a photo</button>
+        <button class="btn primary" onclick="pickCookPhoto()" title="Pick a photo —or copy one and press Ctrl+V on this page"><svg class="ic"><use href="#i-in"/></svg>Read a photo</button>
       </div>
     </div>
     <div id="cooked-body"></div>
@@ -3228,6 +3229,9 @@ const ZH_DICT = /*ZH_DICT*/{
 "Too many photos at once —wait a minute and retry":"同时读取的照片太多 —请等一分钟再试",
 "The photo couldn't be read —try another photo":"无法读取这张照片 —请换一张",
 "The record is too long to read in one go —photograph it in parts":"单据太长，无法一次读取 —请分段拍照",
+"To record cooks from a photo or screenshot, copy it and press Ctrl+V here (⌘V on a Mac) —or use Read a photo.":"要从照片或截图记录烹煮，复制后在这里按 Ctrl+V（Mac 上按 ⌘V）—或使用“读取照片”。",
+"Pick a photo —or copy one and press Ctrl+V on this page":"选择照片 —或复制后在此页按 Ctrl+V",
+"Still reading the last photo —a moment":"还在读取上一张照片 —请稍候",
 "＋ insert {n}":"＋ 插入 {n}"
 }/*/ZH_DICT*/;
 const LANG_KEY = "qf_lang";
@@ -5992,7 +5996,7 @@ function renderCook(){
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
         <button class="btn" onclick="cookAddLine()">+ Add line</button>
         <button class="btn" onclick="cookFromPlan()">Load today's schedule</button>
-        <button class="btn" onclick="pickCookPhoto()"><svg class="ic"><use href="#i-in"/></svg>From a photo</button>
+        <button class="btn" onclick="pickCookPhoto()" title="Pick a photo —or copy one and press Ctrl+V on this page"><svg class="ic"><use href="#i-in"/></svg>From a photo</button>
         <button class="btn primary" style="margin-left:auto" onclick="cookSave()">Save cooks to stock</button>
       </div>
     </div></div>`;
@@ -6135,12 +6139,17 @@ function photoNames(){
 }
 function cookPhotoFail(msg){
   cookPhoto = null;
-  modal(`<h3>Couldn't read the photo</h3><p style="font-size:13px">${esc(msg)}</p>
+  modal(`<h3 class="cp-fail">Couldn't read the photo</h3><p style="font-size:13px">${esc(msg)}</p>
     <div class="mfoot"><button class="btn" onclick="closeModal()">Close</button><button class="btn primary" onclick="closeModal();pickCookPhoto()">Try another photo</button></div>`);
 }
+let cookPhotoBusy = false;
 async function readCookPhotoFile(file){
-  if(!file || isWarehouse()) return;
-  modal(`<h3>Reading the photo…</h3><p class="dim" style="font-size:13px">Claude is reading the sheet and matching each line to your products. This takes about 10–30 seconds. Nothing is recorded until you've checked it.</p>`);
+  if(!file || isWarehouse() || cookPhotoBusy) return;
+  cookPhotoBusy = true;
+  try{ await readCookPhotoNow(file); }finally{ cookPhotoBusy = false; }
+}
+async function readCookPhotoNow(file){
+  modal(`<h3 class="cp-reading">Reading the photo…</h3><p class="dim" style="font-size:13px">Claude is reading the sheet and matching each line to your products. This takes about 10–30 seconds. Nothing is recorded until you've checked it.</p>`);
   let prep, hash;
   try{ [prep, hash] = await Promise.all([shrinkPhoto(file), photoHash(file)]); }
   catch(e){ cookPhotoFail("That file couldn't be opened as a picture. Send a photo or screenshot (JPG or PNG)."); return; }
@@ -6180,7 +6189,7 @@ function renderCookPhoto(){
         <td><span class="cp-text" data-notr>${esc(l.text)}</span>${!l.itemId ? `<span class="sub">no product matched —pick one, or leave it out</span>` : !l.sure ? `<span class="sub"><span>check this</span>${l.note?" · ":""}<span data-notr>${esc(l.note)}</span></span>` : ""}</td>
         <td><select onchange="cpSet(${i},'itemId',this.value)" aria-label="Product"><option value="">— leave out —</option>${opts.map(([id, lab])=>`<option value="${id}" ${id===l.itemId?"selected":""}>${esc(lab)}</option>`).join("")}</select></td>
         <td class="num"><input type="number" min="0" step="any" value="${l.qty}" onchange="cpSet(${i},'qty',this.value)" aria-label="Quantity" style="width:80px"></td></tr>`).join("")}
-      </tbody></table></div>` : `<div class="empty" style="padding:20px 10px">No product lines were found on this photo.</div>`}
+      </tbody></table></div>` : `<div class="empty cp-empty" style="padding:20px 10px">No product lines were found on this photo.</div>`}
     <p class="dim" style="font-size:12px;margin-top:8px">Tick the lines to record. A product you pick for a line is remembered, so the same words match on their own next time.</p>
     <div class="mfoot"><button class="btn" onclick="cookPhoto=null;closeModal()">Cancel</button>
       <button class="btn primary" id="cp-go" onclick="applyCookPhoto()" ${n?"":"disabled"}>Record ${n} cook${n===1?"":"s"}</button></div>`);
@@ -12293,6 +12302,22 @@ $("#isum-co-drill").addEventListener("change", renderIssueSummary);
 $("#cook-date").addEventListener("change", renderCook);
 $("#cooked-date").addEventListener("change", renderCooked);
 $("#cook-photo-in").addEventListener("change", e=>{ const f = e.target.files && e.target.files[0]; e.target.value = ""; if(f) readCookPhotoFile(f); });
+/* Ctrl+V / ⌘V with a copied photo or screenshot, on a kitchen's Cook or Cooked
+   page: read it, the same as picking it with the button. Text pastes as usual,
+   and so does anything pasted on other pages or into another dialog. A photo
+   pasted over the photo dialog replaces the one in it. */
+document.addEventListener("paste", e=>{
+  if(isWarehouse() || !["cook", "cooked"].some(pg=>!$("#page-"+pg).classList.contains("hidden"))) return;
+  if($("#modal-root").children.length && !$("#modal-root .cp-lines, #modal-root .cp-fail, #modal-root .cp-empty, #modal-root .cp-reading")) return;
+  const items = [...((e.clipboardData && e.clipboardData.items) || [])];
+  const img = items.find(it=>it.kind==="file" && /^image\//.test(it.type));
+  const file = img ? img.getAsFile() : [...((e.clipboardData && e.clipboardData.files) || [])].find(f=>/^image\//.test(f.type));
+  if(!file) return;
+  e.preventDefault();
+  if(cookPhotoBusy){ toast("Still reading the last photo —a moment"); return; }
+  cookPhoto = null;
+  readCookPhotoFile(file);
+});
 $("#restore-file").addEventListener("change", e=>{
   const f = e.target.files[0]; if(!f) return;
   const r = new FileReader();
