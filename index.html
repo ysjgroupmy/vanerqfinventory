@@ -184,6 +184,7 @@ button.tb-lamp:focus-visible{outline:2px solid #93B8B3;outline-offset:1px}
 .info.open .info-pop{display:block}
 
 .demo-bar{background:var(--warn-bg);border-bottom:1px solid var(--warn-rule);color:var(--warn);
+.demo-bar .btn{margin-left:10px;vertical-align:1px}
   font-size:12.5px;padding:7px 18px;display:flex;align-items:center;gap:10px;font-weight:500}
 .demo-bar b{font-family:var(--f-mono);letter-spacing:.06em;text-transform:uppercase;font-size:11px;
   background:var(--warn);color:#fff;padding:2px 7px}
@@ -1307,7 +1308,7 @@ tr.grp td .zchip{margin-right:8px;vertical-align:1px}
               <button class="btn" id="btn-template-warehouse" onclick="exportWarehouseTemplate()">Download rack template</button>
               <button class="btn" id="btn-export-warehouse" onclick="exportWarehouseItems()">Download current list (to edit)</button>
               <button class="btn" id="btn-pack-uom" onclick="openPackFromUom()">Set pack sizes from the UOM</button>
-              <button class="btn" onclick="loadDemo()">Load example data</button>
+              <button class="btn" id="btn-demo" onclick="loadDemo()">Load example data</button>
             </div>
             <p class="dim" style="font-size:12px;margin-top:10px" id="reload-note"><b style="color:var(--ink)">Reload the 0428 list</b> tops up anything missing from the list originally supplied, without touching balances you have already counted. Categories come from the first two digits of the item code.</p>
           </div>
@@ -1789,7 +1790,6 @@ const ZH_DICT = /*ZH_DICT*/{
 "Everything is above its minimum":"全部高于最低库存",
 "Everything matching is already on the list.":"符合条件的货品都已在清单上。",
 "Example data":"示例数据",
-"Example data loaded —{n} invented items with two weeks of movement. Erase it from Setup before loading the real list.":"示例数据已载入 —{n} 个虚构货品及两周的流水。载入真实清单前，请先在设置中清除。",
 "Expand all":"全部展开",
 "Export CSV":"导出 CSV",
 "Export a backup from Setup regularly.":"请定期在设置中导出备份。",
@@ -3232,6 +3232,18 @@ const ZH_DICT = /*ZH_DICT*/{
 "To record cooks from a photo or screenshot, copy it and press Ctrl+V here (⌘V on a Mac) —or use Read a photo.":"要从照片或截图记录烹煮，复制后在这里按 Ctrl+V（Mac 上按 ⌘V）—或使用“读取照片”。",
 "Pick a photo —or copy one and press Ctrl+V on this page":"选择照片 —或复制后在此页按 Ctrl+V",
 "Still reading the last photo —a moment":"还在读取上一张照片 —请稍候",
+"Example data can't be loaded into the shared database —it would mix invented products in with the real ones":"示例数据不能载入共享数据库 —它会把虚构的货品混入真实货品",
+"{n} invented example products, and their invented sales and cooks, are mixed in with this line's products.":"有 {n} 个虚构的示例货品及其虚构的销售和烹煮记录，混在这条产线的货品中。",
+"This line was marked as example data.":"这条产线被标记为示例数据。",
+"Remove example data":"移除示例数据",
+"Remove the example data?":"移除示例数据？",
+"No example products found —nothing to remove":"没有找到示例货品 —无需移除",
+"Removed {n} example products and {n} movements —your own products weren't touched":"已移除 {n1} 个示例货品和 {n2} 条记录 —你自己的货品没有被改动",
+"Loading the item list…":"正在载入货品清单…",
+"Getting this line's products from the database.":"正在从数据库获取这条产线的货品。",
+"{n} invented products and their {n} invented movements are removed, for everyone. Nothing else is touched —your real products, their stock and their history stay exactly as they are.":"{n1} 个虚构货品及其 {n2} 条虚构记录将被移除（所有人都会看到）。其他一概不动 —你的真实货品、库存和历史记录保持原样。",
+"{n} invented products and their {n} invented movements are removed, for everyone. Nothing else is touched —your real products, their stock and their history stay exactly as they are. The example data also set the kettle capacity to {n} kg —check it in Setup afterwards.":"{n1} 个虚构货品及其 {n2} 条虚构记录将被移除（所有人都会看到）。其他一概不动 —你的真实货品、库存和历史记录保持原样。示例数据还把锅的容量设成了 {n3} kg —之后请在设置里检查。",
+"Example data loaded —{n} invented items with two weeks of movement. Remove example data, in the banner, takes them out again.":"已载入示例数据 —{n} 个虚构货品和两周的记录。横幅上的「移除示例数据」可以再移除它们。",
 "＋ insert {n}":"＋ 插入 {n}"
 }/*/ZH_DICT*/;
 const LANG_KEY = "qf_lang";
@@ -5285,8 +5297,10 @@ function renderTopbar(){
   const stN = (state.stocktake||[]).length;
   $$("#rail button").forEach(b=>b.classList.toggle("alarm",
     (b.dataset.page==="panel" && crit>0) || (b.dataset.page==="stocktake" && stN>0)));
-  $("#demo-bar").innerHTML = state.demo
-    ? `<div class="demo-bar"><b>Example data</b> These are invented items, not your figures. Setup —Erase everything clears them before you load the real 0428 list.</div>` : "";
+  const nDemo = demoItems().length;
+  $("#demo-bar").innerHTML = state.demo || nDemo
+    ? `<div class="demo-bar"><b>Example data</b> <span>${nDemo ? nDemo+" invented example products, and their invented sales and cooks, are mixed in with this line's products." : "This line was marked as example data."}</span>
+        <button class="btn sm" onclick="removeDemoData()">Remove example data</button></div>` : "";
 }
 
 /* A warehouse has no cook line: the readouts are when stock last came in, and
@@ -5317,7 +5331,12 @@ function renderTopbarWarehouse(){
 function renderPanel(){
   fillCats($("#panel-cat")); fillStores($("#sheet-store"));
   const body = $("#panel-body");
-  if(!state.items.length){ body.innerHTML = emptyPanel(); return; }
+  if(!state.items.length){
+    body.innerHTML = sb && !DB_READY
+      ? `<div class="panel"><div class="empty" style="padding:52px 20px"><b style="font-size:17px">Loading the item list…</b><p style="margin:0">Getting this line's products from the database.</p></div></div>`
+      : emptyPanel();
+    return;
+  }
 
   const mk = makeList(), rise = risingList(), di = dataIssues();
   const crit = mk.filter(m=>m.s==="crit");
@@ -5518,7 +5537,7 @@ function emptyPanel(){
     <p style="max-width:52ch;margin:0 auto 18px">The line is empty. Load your item list on station 08 and the panel fills in —stock, minimums, cook schedule and yield all run off it.</p>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
       <button class="btn primary" onclick="go('setup')">Load the item list</button>
-      <button class="btn" onclick="loadDemo()">Load example data</button>
+      ${sb ? "" : `<button class="btn" onclick="loadDemo()">Load example data</button>`}
     </div>
   </div></div>`;
 }
@@ -12010,6 +12029,7 @@ function renderSetup(){
   const rb = $("#btn-reload-base"), rn = $("#reload-note");
   if(rb) rb.hidden = !only0428;
   if(rn) rn.hidden = !only0428;
+  const bd = $("#btn-demo"); if(bd) bd.hidden = !!sb;      // example data only in a copy not connected to the shared database
   const wh = isWarehouse();
   const tk = $("#btn-template-kitchen"), twh = $("#btn-template-warehouse");
   if(tk) tk.hidden = wh;
@@ -12082,14 +12102,15 @@ async function wipeAll(){
   toast("Erased —the line is empty for everyone signed in");
 }
 
-/* ---------- example data ---------- */
-async function loadDemo(){
-  if(state.items.length && (state.tx.length || state.items.some(i=>i.counted))){
-    if(!await askConfirm("Replace the line with example data?",
-        "This wipes the real figures for everyone signed in to this line. Download a backup first if you need one.",
-        "Load example data", true)) return;
-  }
-  const D = [
+/* ---------- example data ----------
+   Fourteen invented sauces with two weeks of invented sales and cooks, for
+   trying the app out on its own. Never in the shared database: there it
+   would be mixed in with the real products for everyone —and on a device
+   still downloading the real list, the line looks empty, so nothing would
+   even ask first. A line that got it anyway (before this guard existed) can
+   take it back out with Remove example data, which removes only these
+   fourteen (name and code both matching) and their movements. */
+const DEMO_ITEMS = [
     ["Signature Chilli Sauce 特制辣椒酱","2kg/pkt","QF-CHL-001","Chilli & Sambal",34,6.8],
     ["Garlic Chilli Paste 蒜蓉辣椒酱","2kg/pkt","QF-CHL-002","Chilli & Sambal",0,2.9],
     ["Prawn Paste Sambal 虾酱沙巴","2kg/pkt","QF-CHL-003","Chilli & Sambal",0,2.3],
@@ -12104,7 +12125,19 @@ async function loadDemo(){
     ["Oyster Sauce Base 蚝油底","5kg/pkt","QF-SEA-002","Seafood",12,2.6],
     ["Ginger Scallion Paste 姜葱酱","1kg/pkt","QF-ARO-001","Oil & Aromatics",7,2.4],
     ["Curry Base Paste 咖喱底酱","2kg/pkt","QF-ARO-002","Oil & Aromatics",3,3.9]
-  ];
+];
+function demoItems(){
+  const byCode = new Map(DEMO_ITEMS.map(d=>[d[2], d[0]]));
+  return state.items.filter(i=>byCode.get(i.code)===i.name);
+}
+async function loadDemo(){
+  if(sb){ toast("Example data can't be loaded into the shared database —it would mix invented products in with the real ones"); return; }
+  if(state.items.length && (state.tx.length || state.items.some(i=>i.counted))){
+    if(!await askConfirm("Replace the line with example data?",
+        "This wipes the real figures for everyone signed in to this line. Download a backup first if you need one.",
+        "Load example data", true)) return;
+  }
+  const D = DEMO_ITEMS;
   state = defaultState();
   state.demo = true;
   state.capacity = 420;
@@ -12135,7 +12168,30 @@ async function loadDemo(){
     }
   }
   save(); render(); go("panel");
-  toast("Example data loaded —14 invented items with two weeks of movement. Erase it from Setup before loading the real list.");
+  toast("Example data loaded —14 invented items with two weeks of movement. Remove example data, in the banner, takes them out again.");
+}
+
+async function removeDemoData(){
+  const its = demoItems();
+  if(!its.length){
+    if(state.demo){ state.demo = false; save(); render(); }
+    toast("No example products found —nothing to remove"); return;
+  }
+  const ids = new Set(its.map(i=>i.id));
+  const tx = state.tx.filter(t=>ids.has(t.itemId)).length;
+  if(!await askConfirm("Remove the example data?",
+      its.length+" invented products and their "+tx+" invented movements are removed, for everyone. Nothing else is touched —your real products, their stock and their history stay exactly as they are."
+      +(state.capacity===420 ? " The example data also set the kettle capacity to 420 kg —check it in Setup afterwards." : ""),
+      "Remove example data", true)) return;
+  state.items = state.items.filter(i=>!ids.has(i.id));
+  state.tx = state.tx.filter(t=>!ids.has(t.itemId));
+  state.plan = state.plan.filter(p=>!ids.has(p.itemId));
+  state.stocktake = (state.stocktake||[]).filter(id=>!ids.has(id));
+  if(typeof fpDraft!=="undefined") ids.forEach(id=>delete fpDraft[id]);
+  if(state.lastBatch!=null && !state.tx.some(t=>t.b===state.lastBatch)){ state.lastBatch = null; state.lastBatchBills = null; }
+  state.demo = false;
+  save(); render();
+  toast("Removed "+its.length+" example products and "+tx+" movements —your own products weren't touched");
 }
 
 /* ============================================================
