@@ -939,3 +939,21 @@ blank sheet with the same columns.
   expected, not a bug — re-running `supabase-schema.sql` adds the column with
   `alter table ... add column if not exists`, but it can't retroactively know the
   revenue on sales imported before the column existed.
+- **Invented products ("Signature Chilli Sauce", "XO Sauce", codes like
+  `QF-CHL-001`) showed up among the real ones**: that is the built-in example
+  data. Older versions offered **Load example data** on the empty Panel while a
+  phone was still downloading the real list; pressing it there mixed the 14
+  example products, two weeks of invented sales (note `example`) and cooks, and
+  a kettle capacity of 420 kg into the shared line. The app no longer offers it
+  on a line connected to the database. To take it out, press **Remove example
+  data** in the yellow banner: it removes only products whose name *and* code
+  both match the example list, plus their movements, plan entries and
+  stocktake entries —real products and their history are not touched. Check
+  the kettle capacity in Setup afterwards. To see what's there first (read
+  only), in the Supabase SQL editor:
+
+  ```sql
+  select dept_id, id, name, code, stock from items where code ~ '^QF-[A-Z]{3}-00[0-9]$' order by dept_id, code;
+  select dept_id, count(*) from tx where note = 'example' group by dept_id;
+  select dept_id, demo, capacity from settings;
+  ```
